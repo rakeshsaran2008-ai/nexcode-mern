@@ -1,0 +1,16 @@
+{
+  "name": "codecraft-mern",
+  "version": "1.0.0",
+  "description": "Full-stack MERN web application for multi-language coding practices, interactive coding challenges, and skill tests",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "start": "npm --prefix server start",
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix server test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
