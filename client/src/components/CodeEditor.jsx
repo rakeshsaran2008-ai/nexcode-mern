@@ -1,4 +1,9 @@
 import React, { useMemo, useRef } from 'react';
+import {
+  computeBackspaceEdit,
+  computeEnterEdit,
+  computeTabEdit,
+} from '../utils/codeIndent';
 
 const KEYWORDS_BY_LANG = {
   javascript: new Set([
@@ -224,21 +229,51 @@ export default function CodeEditor({
     }
   };
 
+  const applyTextEdit = (target, edit) => {
+    if (!edit) return;
+    onChange(edit.value);
+    requestAnimationFrame(() => {
+      target.selectionStart = edit.selectionStart;
+      target.selectionEnd = edit.selectionEnd;
+      if (preRef.current) {
+        preRef.current.scrollTop = target.scrollTop;
+        preRef.current.scrollLeft = target.scrollLeft;
+      }
+      if (gutterRef.current) {
+        gutterRef.current.scrollTop = target.scrollTop;
+      }
+    });
+  };
+
   const handleKeyDown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && onRunShortcut) {
       e.preventDefault();
       onRunShortcut();
       return;
     }
+
+    const target = e.target;
+    const { selectionStart, selectionEnd } = target;
+    const current = value || '';
+
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      applyTextEdit(target, computeEnterEdit(current, selectionStart, selectionEnd, language));
+      return;
+    }
+
     if (e.key === 'Tab') {
       e.preventDefault();
-      const { selectionStart, selectionEnd } = e.target;
-      const current = value || '';
-      const updated = current.substring(0, selectionStart) + '  ' + current.substring(selectionEnd);
-      onChange(updated);
-      requestAnimationFrame(() => {
-        e.target.selectionStart = e.target.selectionEnd = selectionStart + 2;
-      });
+      applyTextEdit(target, computeTabEdit(current, selectionStart, selectionEnd, language, e.shiftKey));
+      return;
+    }
+
+    if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const edit = computeBackspaceEdit(current, selectionStart, selectionEnd, language);
+      if (edit) {
+        e.preventDefault();
+        applyTextEdit(target, edit);
+      }
     }
   };
 
